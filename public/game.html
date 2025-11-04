@@ -1,78 +1,234 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <meta charset="utf-8" />
-    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>センサからの信号受信</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.8.0/p5.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.1.3/socket.io.js"></script>
-  </head>
-  <body>
-    <h1>スマホからのセンサ情報を受信</h1>
-    <div>
-      <div>あなたのID: <span id="myid"></span></div>
-      <button id="connect">接続開始</button>
-      <div>受信した情報はコンソールログで確認してください</div>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Happy Wedding Catch! 💋</title>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.8.0/p5.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.1.3/socket.io.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Kosugi+Maru&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <div class="ui-panel">
+    <div class="info-box">
+      <div>ID: <span id="myid"></span></div>
+      <button id="connect" class="btn-main">💞 接続開始</button>
+      <div class="status-note" id="statusNote">未接続</div>
+
+      <div class="game-info">
+        <span id="scoreText">Score: 0</span>
+        <span id="timeText">Time: 30</span>
+      </div>
+
+      <div class="score-guide">
+        💐 はなたば +10点　🎁 お祝い +20点（動く）　🥕 野菜花束 -10点　🌸 1点
+      </div>
     </div>
-    <script>
-      let socket = io.connect();
-      
-      let myid = sessionStorage.getItem('clientId');
-      if (!myid) {
-        myid = Math.random().toString(36).substring(2, 15);
-        sessionStorage.setItem('clientId', myid);
-      }
-      
-      document.querySelector("#myid").innerHTML = myid;
-      console.log("あなたのID: ", myid);
-      
-      let g = 0;
-      let b = 0;
+  </div>
 
-      let btn = document.querySelector("#connect");
+  <div id="result" class="result-screen hidden">
+    <h2>🎉 Game Over 💍</h2>
+    <div id="finalScore" class="final-score"></div>
+    <button id="restartBtn" class="btn-main">もう一度プレイ</button>
+  </div>
 
-      btn.addEventListener("click", function () {
-        socket.emit("join", "game");
-        btn.remove();
-      });
+<script>
+/* ===== Socket.io ===== */
+let socket;
+let connected = false;
+let g = 0, b = 0;
+let smoothedG = 0, smoothedB = 0;
 
-      socket.on("sensor", function (data) {
-        g = parseFloat(data.g);
-        b = parseFloat(data.b);
-        console.log(b);
-      });
+let myid = sessionStorage.getItem('clientId');
+if (!myid) {
+  myid = Math.random().toString(36).substring(2, 15);
+  sessionStorage.setItem('clientId', myid);
+}
+document.querySelector("#myid").innerText = myid;
 
-      let targetX;
-      let targetY;
+document.querySelector("#connect").addEventListener("click", () => {
+  if (!socket) socket = io.connect();
+  socket.emit("join", "game");
+  document.getElementById("statusNote").innerText = "📡 接続中...";
+  document.getElementById("connect").disabled = true;
 
-      let img;
+  socket.on("connect", () => {
+    connected = true;
+    document.getElementById("statusNote").innerText = "✅ 接続完了！";
+  });
+  socket.on("disconnect", () => {
+    connected = false;
+    document.getElementById("statusNote").innerText = "❌ 切断されました";
+  });
+  socket.on("sensor", data => {
+    g = parseFloat(data.g);
+    b = parseFloat(data.b);
+  });
+});
 
-      function preload(){
-        img = loadImage('cat.png')
-      }
+/* ===== ゲーム変数 ===== */
+let gameStarted = false;
+let gameOver = false;
+let x, y;
+let img, hanataba, oiwai, vege, hanamini;
+let score = 0, timeLeft = 30;
+let bestScore = localStorage.getItem("bestScore") || 0;
+let items = [], petals = [], effects = [];
+let moveX = 0, moveY = 0;
 
+/* ===== 画像読み込み ===== */
+function preload() {
+  img = loadImage("cat.png");
+  hanataba = loadImage("hanataba.png");
+  oiwai = loadImage("oiwai.png");
+  vege = loadImage("flower_vegebouquet.png");
+  hanamini = loadImage("hanamini.png");
+}
 
-      function setup() {
-        createCanvas(500, 500);
-        background(200);
-        targetX = random(width);
-        targetY = random(height);
-      }
+/* ===== セットアップ ===== */
+function setup() {
+  createCanvas(windowWidth, windowHeight);
+  textAlign(CENTER, CENTER);
+  frameRate(60);
+  resetGame();
+  for (let i = 0; i < 25; i++) petals.push(new Petal());
+}
 
-      let x = 250;
-      let y = 250;
+/* ===== 描画 ===== */
+function draw() {
+  backgroundGradient();
 
-      function draw() {
-        background(200);
-        circle(targetX,targetY,30,30);
-        x += g*0.02;
-        y += b*0.02;
-        if ( dist(x,y, targetX, targetY) < 10 ) background(0);  // (dist(x,y, targetX, targetY) < 10)
-        //circle(x, y, 50);
-        image(img,x,y,50,50);
-      }
+  // 🌸 
+  for (let p of petals) {
+    p.update();
+    p.display();
+  }
 
-    </script>
-  </body>
+  if (!gameStarted) {
+    fill(255, 150, 180);
+    textSize(64);
+    text("スペースキーでスタート！", width / 2, height / 2);
+    fill(255);
+    textSize(28);
+    text("～ 新郎新婦を操作して花束とお祝いをキャッチ！ ～", width / 2, height / 2 + 80);
+    return;
+  }
+
+  if (gameOver) return;
+
+  // 操作（センサー or キー）
+  if (connected) {
+    smoothedG = lerp(smoothedG, g, 0.1);
+    smoothedB = lerp(smoothedB, b, 0.1);
+    x += smoothedG * 0.05;
+    y += smoothedB * 0.05;
+  } else {
+    x += moveX * 5;
+    y += moveY * 5;
+  }
+
+  x = constrain(x, 80, width - 80);
+  y = constrain(y, 220, height - 100);
+
+  // アイテム
+  for (let it of items) {
+    if (it.type === "oiwai") {
+      it.x += it.vx;
+      it.y += it.vy;
+      if (it.x < 80 || it.x > width - 80) it.vx *= -1;
+      if (it.y < 200 || it.y > height - 80) it.vy *= -1;
+    }
+    image(it.img, it.x - it.size / 2, it.y - it.size / 2, it.size, it.size);
+    if (dist(x, y, it.x, it.y) < it.size / 2 + 80) {
+      score += it.point;
+      document.getElementById("scoreText").innerText = `Score: ${score}`;
+      effects.push(new ScorePop(it.x, it.y, it.point));
+      it.reset();
+    }
+  }
+
+  for (let e of effects) e.update();
+
+  // プレイヤー
+  noStroke();
+  fill(0, 50);
+  ellipse(x, y + 100, 140, 30);
+  image(img, x - 90, y - 90, 180, 180);
+}
+
+/* ===== キー操作 ===== */
+function keyPressed() {
+  if (key === " ") {
+    if (!gameStarted) {
+      gameStarted = true;
+      startTimer();
+    }
+  }
+  if (keyCode === LEFT_ARROW || key === "a") moveX = -1;
+  if (keyCode === RIGHT_ARROW || key === "d") moveX = 1;
+  if (keyCode === UP_ARROW || key === "w") moveY = -1;
+  if (keyCode === DOWN_ARROW || key === "s") moveY = 1;
+}
+function keyReleased() {
+  if (["a", "d", "w", "s"].includes(key.toLowerCase()) ||
+      [LEFT_ARROW, RIGHT_ARROW, UP_ARROW, DOWN_ARROW].includes(keyCode))
+    moveX = moveY = 0;
+}
+
+/* ===== 背景グラデーション ===== */
+function backgroundGradient() {
+  for (let i = 0; i < height; i++) {
+    let c = lerpColor(color("#fff5fa"), color("#ffe3ee"), i / height);
+    stroke(c);
+    line(0, i, width, i);
+  }
+}
+
+/* ===== アイテム／花びら／ポップ ===== */
+class Item { constructor(img, p, t){this.img=img;this.point=p;this.type=t;this.size=random(90,110);this.reset();}
+  reset(){this.x=random(120,width-120);this.y=random(250,height-100);
+    if(this.type==="oiwai"){this.vx=random(-2.5,2.5);this.vy=random(-2.5,2.5);}else{this.vx=this.vy=0;}}}
+class Petal{constructor(){this.reset();}
+  reset(){this.x=random(width);this.y=random(-height,0);this.size=random(30,50);this.speed=random(0.5,1.5);this.rot=random(TWO_PI);}
+  update(){this.y+=this.speed;this.x+=sin(this.rot)*0.8;this.rot+=0.02;if(this.y>height+50)this.reset();
+    if(gameStarted&&!gameOver&&dist(x,y,this.x,this.y)<60){score+=1;document.getElementById("scoreText").innerText=`Score: ${score}`;
+      effects.push(new ScorePop(this.x,this.y,1));this.reset();}}
+  display(){push();translate(this.x,this.y);rotate(this.rot);image(hanamini,-this.size/2,-this.size/2,this.size,this.size);pop();}}
+class ScorePop{constructor(x,y,p){this.x=x;this.y=y;this.point=p;this.alpha=255;}
+  update(){fill(this.point>0?color(255,100,150,this.alpha):color(100,180,255,this.alpha));textAlign(CENTER);
+    textSize(32);text(this.point>0?`+${this.point}`:`${this.point}`,this.x,this.y);this.y-=1.2;this.alpha-=4;}}
+
+/* ===== タイマー ===== */
+function startTimer(){let timer=setInterval(()=>{if(gameStarted&&!gameOver){timeLeft--;document.getElementById("timeText").innerText=`Time: ${timeLeft}`;
+  if(timeLeft<=0){clearInterval(timer);endGame();}}},1000);}
+
+/* ===== 終了処理 ===== */
+function endGame(){
+  gameOver=true;
+  if(score>bestScore){bestScore=score;localStorage.setItem("bestScore",bestScore);}
+  document.getElementById("finalScore").innerText=`Score: ${score}（最高記録: ${bestScore}）`;
+  document.getElementById("result").classList.remove("hidden");
+}
+
+/* ===== リスタート ===== */
+document.getElementById("restartBtn").addEventListener("click",()=>{
+  document.getElementById("result").classList.add("hidden");
+  gameStarted=false;gameOver=false;resetGame();
+});
+
+/* ===== 初期化 ===== */
+function resetGame(){
+  score=0;timeLeft=30;x=width/2;y=height/2;gameOver=false;
+  document.getElementById("scoreText").innerText="Score: 0";
+  document.getElementById("timeText").innerText="Time: 30";
+  items=[];effects=[];
+  for(let i=0;i<5;i++)items.push(new Item(hanataba,10,"hanataba"));
+  for(let i=0;i<6;i++)items.push(new Item(oiwai,20,"oiwai"));
+  for(let i=0;i<5;i++)items.push(new Item(vege,-10,"vege"));
+}
+</script>
+</body>
 </html>

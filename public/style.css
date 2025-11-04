@@ -1,0 +1,102 @@
+body {
+  margin: 0;
+  background: linear-gradient(to bottom, #fff5fa, #ffe3ee);
+  font-family: 'Kosugi Maru', sans-serif;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+
+/* ===== 上部UI ===== */
+.ui-panel {
+  position: fixed;
+  top: 0;
+  width: 100%;
+  text-align: center;
+  pointer-events: none;
+  padding-top: 25px;
+  z-index: 10;
+}
+
+.info-box {
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.95);
+  padding: 30px 50px;
+  border-radius: 30px;
+  box-shadow: 0 10px 25px rgba(255, 160, 180, 0.4);
+  border: 3px solid #ffc8d6;
+  pointer-events: auto;
+  font-size: 26px;
+  min-width: 600px;
+}
+
+#myid {
+  font-weight: bold;
+  color: #ff4f91;
+}
+
+/* ===== ボタン ===== */
+.btn-main {
+  background: linear-gradient(135deg, #ff7da8, #ffb0c7);
+  border: none;
+  color: #fff;
+  padding: 16px 36px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 24px;
+  margin-top: 15px;
+  transition: all 0.25s ease;
+  font-weight: bold;
+  box-shadow: 0 4px 12px rgba(255, 128, 160, 0.3);
+}
+.btn-main:hover {
+  background: linear-gradient(135deg, #ff5a9b, #ff9cb7);
+  transform: translateY(-2px);
+}
+.btn-main:active {
+  transform: scale(0.95);
+}
+
+/* ===== ゲーム情報 ===== */
+.game-info {
+  margin-top: 16px;
+  font-size: 24px;
+}
+.game-info span {
+  background: rgba(255, 255, 255, 0.6);
+  padding: 10px 20px;
+  margin: 0 8px;
+  border-radius: 12px;
+  display: inline-block;
+}
+
+/* ===== 得点ルール表示 ===== */
+.score-guide {
+  margin-top: 14px;
+  font-size: 22px;
+  color: #ff3f7f;
+  font-weight: bold;
+}
+
+/* ===== 結果画面 ===== */
+.result-screen {
+  position: fixed;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.95);
+  text-align: center;
+  padding-top: 240px;
+  animation: fadeIn .4s ease;
+  font-size: 28px;
+}
+.hidden { display: none; }
+
+.final-score {
+  font-size: 42px;
+  margin: 20px 0 40px;
+  font-weight: bold;
+  color: #ff4f91;
+  text-shadow: 0 0 6px rgba(255,150,200,0.6);
+}
+
+@keyframes fadeIn {
+  from {opacity: 0;} to {opacity: 1;}
+}
